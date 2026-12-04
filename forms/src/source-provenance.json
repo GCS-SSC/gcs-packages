@@ -1,0 +1,119 @@
+{
+  "source": "stakeholder-portal/vendor/survey/src",
+  "upstreamCommit": "7021ab6d192539b0dabc5dd4f9a72f24039823c3",
+  "sourcePackage": "@stakeholder/survey",
+  "sourceVersion": "1.0.0",
+  "modules": [
+    {
+      "path": "vendor/index.ts",
+      "sourceBytes": 206,
+      "sourceSha256": "2bb4457b1abeb19aaaf7f7e30aabd11208eabf21fccfde1435f11231166d7d94",
+      "adaptedBytes": 480,
+      "adaptedSha256": "737afaf8b74b072cc4a2f54d30160926cdf6bb946a67d400e0767b3a6323604b",
+      "adapted": true
+    },
+    {
+      "path": "vendor/model.ts",
+      "sourceBytes": 20068,
+      "sourceSha256": "d95b05f9100b1a18fe99f2889cd22e9378f5d81e28e5c09587f2b8311279a265",
+      "adaptedBytes": 23119,
+      "adaptedSha256": "d392e1385157d73e287129519ef2dc75da8f0b7817c2bb1a858b68570903054f",
+      "adapted": true
+    },
+    {
+      "path": "vendor/answers.ts",
+      "sourceBytes": 7650,
+      "sourceSha256": "4b94b702cd46d36bed9c2f8fff5626cd00f94d8eb6f54ad83d35d5c2381c105c",
+      "adaptedBytes": 12323,
+      "adaptedSha256": "a293ae85db2681efb9fd9c790c1d4223a6285abe62b9568b64991b0889b10da9",
+      "adapted": true
+    },
+    {
+      "path": "vendor/flow.ts",
+      "sourceBytes": 631,
+      "sourceSha256": "66b052a77a61d95bd08307b9096a2ae086d3a74966199a5bd0ffe95eb34110dc",
+      "adaptedBytes": 631,
+      "adaptedSha256": "66b052a77a61d95bd08307b9096a2ae086d3a74966199a5bd0ffe95eb34110dc",
+      "adapted": false
+    },
+    {
+      "path": "vendor/advanced.ts",
+      "sourceBytes": 10178,
+      "sourceSha256": "7b847704c19186357dfbb9b6265ffd62f3fec8b0584c9ee114a440544978dcce",
+      "adaptedBytes": 11009,
+      "adaptedSha256": "d3ad88fa308dd9dba254804fc02f6ba05d9af5c85c12bfa3524558b1e4c91b2e",
+      "adapted": true
+    },
+    {
+      "path": "vendor/field-rules.ts",
+      "sourceBytes": 27499,
+      "sourceSha256": "3563f264af4bd5dcb3a13ac39a63e550f9f18755417908441f88ab0ab5357c47",
+      "adaptedBytes": 28093,
+      "adaptedSha256": "d9c9f1ade497d654650ceefeffbe38c1c13d3c7e24cbc0c119d520b4fd288f9d",
+      "adapted": true
+    },
+    {
+      "path": "vendor/financial.ts",
+      "sourceBytes": 12674,
+      "sourceSha256": "3ad3f26241800cedc66885a1fbb08a21240b287ab293acad660dde2d04ef75ce",
+      "adaptedBytes": 13248,
+      "adaptedSha256": "b4aa48bc5faf1a83a21c1fcbe35226131e94c4b740731cc717f595c29e258af1",
+      "adapted": true
+    },
+    {
+      "path": "vendor/grants.ts",
+      "sourceBytes": 15389,
+      "sourceSha256": "223d1e0bd5aa783b5338d82afe49f8990fdb9314e0539bcd33e0b71b91ff85a4",
+      "adaptedBytes": 15750,
+      "adaptedSha256": "ad167c2ea084cea18599844255ce0ea541bee9a709f79b14156284e72cc7c242",
+      "adapted": true
+    },
+    {
+      "path": "vendor/grant-fields.ts",
+      "sourceBytes": 6051,
+      "sourceSha256": "4d8d72fc9c2b26411c190e3de97bb6cc3aa8fedadad9184d152a681369090529",
+      "adaptedBytes": 6051,
+      "adaptedSha256": "4d8d72fc9c2b26411c190e3de97bb6cc3aa8fedadad9184d152a681369090529",
+      "adapted": false
+    },
+    {
+      "path": "vendor/values.ts",
+      "sourceBytes": 1070,
+      "sourceSha256": "2f906d98cff07a1d7b05010404c775047e018146eb4709f1cc896ec353e6fb7c",
+      "adaptedBytes": 1070,
+      "adaptedSha256": "2f906d98cff07a1d7b05010404c775047e018146eb4709f1cc896ec353e6fb7c",
+      "adapted": false
+    }
+  ],
+  "adaptations": {
+    "financial.ts": [
+      "monthly/quarterly forecast cadence",
+      "comma-or-period financial answer decimals",
+      "configuration-dependent forecast answer period count"
+    ],
+    "advanced.ts": [
+      "schema-derived list/table parsing replaces unsafe casts",
+      "repeat source narrowing",
+      "structured grant readers replace unvalidated JSON object access",
+      "designer structured answer visibility and optional early-ending message"
+    ],
+    "grants.ts": [
+      "typed budget/activity readers replace unsafe union casts"
+    ],
+    "model.ts": [
+      "designed form settings, additional field kinds, choice presentation and branch messages"
+    ],
+    "answers.ts": [
+      "validation of designer currency, address, contact, attestation and per-entry file metadata"
+    ],
+    "field-rules.ts": [
+      "numeric currency comparisons and precision"
+    ],
+    "index.ts": [
+      "exports for local designer field helpers"
+    ]
+  },
+  "localModules": [
+    "vendor/designer-fields.ts"
+  ]
+}

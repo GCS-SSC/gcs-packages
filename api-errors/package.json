@@ -1,0 +1,19 @@
+{
+  "name": "@gcs-ssc-portal-portail/api-errors",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./h3": "./server/h3.ts"
+  },
+  "dependencies": {
+    "zod": "^4.3.6"
+  },
+  "peerDependencies": {
+    "h3": "^1.15.0"
+  },
+  "peerDependenciesMeta": {
+    "h3": { "optional": true }
+  }
+}

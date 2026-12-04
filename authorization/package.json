@@ -1,0 +1,7 @@
+{
+  "name": "@gcs-ssc-portal-portail/authorization",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts"
+}

@@ -1,0 +1,18 @@
+{
+  "name": "@gcs-ssc-portal-portail/eslint-plugin",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./syntax": "./syntax.js",
+    "./comments": "./comment-inventory.js"
+  },
+  "peerDependencies": {
+    "eslint": "^10.0.0"
+  },
+  "dependencies": {
+    "@typescript-eslint/parser": "8.74.0",
+    "vue-eslint-parser": "10.5.1"
+  }
+}

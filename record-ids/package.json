@@ -1,0 +1,8 @@
+{
+  "name": "@gcs-ssc-portal-portail/record-ids",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": "./index.ts",
+  "dependencies": { "sqids": "0.3.0" }
+}

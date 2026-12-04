@@ -1,0 +1,20 @@
+{
+  "name": "gcs-packages",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.3.13",
+  "engines": {
+    "bun": ">=1.3.13",
+    "node": ">=24.0.0"
+  },
+  "workspaces": ["api-errors", "audit", "authorization", "eslint-plugin", "forms", "record-ids"],
+  "scripts": {
+    "test": "bun test api-errors/tests authorization/tests forms/tests record-ids/tests && bun run lint:rules",
+    "lint:rules": "node --test eslint-plugin/tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "eslint": "10.16.0",
+    "h3": "1.15.11",
+    "typescript": "5.9.3"
+  }
+}
