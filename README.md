@@ -1,6 +1,6 @@
 # GCS shared packages
 
-These Bun workspaces contain the reusable packages from [Portal commit 0cb12ba](https://github.com/GCS-SSC/gcs-ssc-portal-portail/commit/0cb12bae4ea1969466b2f4a30dd8f3703eea0c5f). The repository is private. Access is managed by GCS-SSC. Extracted code retains its existing licensing terms. The forms vendor source retains its [MIT notice](forms/src/vendor/LICENSE) and [provenance](forms/src/source-provenance.json). The extraction grants no blanket license.
+These Bun workspaces contain the reusable packages extracted from GCS-SSC's Administration and Portal workspace at commit `0cb12ba`. The repository supports anonymous Git checkout. Extracted code retains its existing licensing terms. The forms vendor source retains its [MIT notice](forms/src/vendor/LICENSE) and [provenance](forms/src/source-provenance.json). The extraction grants no blanket license.
 
 | Workspace | Owns |
 | --- | --- |
