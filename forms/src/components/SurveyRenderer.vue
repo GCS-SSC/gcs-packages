@@ -17,7 +17,7 @@ import SurveyStructuredInput from './SurveyStructuredInput.vue'
 import SurveyMultiSelect from './SurveyMultiSelect.vue'
 import { projectEntryLayout } from '../entry-layout'
 import type { EntryNode, EntryOwner, EntryRenderNode, EntryRow, QuestionNode } from '../entry-layout'
-const props = defineProps<{ definition: SurveyDefinition; modelValue: SurveyAnswers; locale: 'en' | 'fr'; readonly?: boolean; pageId?: string; currencyQuestionId?: string; showErrors?: boolean; errorContext?: () => EditorErrorContext | null }>()
+const props = defineProps<{ definition: SurveyDefinition; modelValue: SurveyAnswers; locale: 'en' | 'fr'; readonly?: boolean; claimEditor?: boolean; forecastEditor?: boolean; pageId?: string; currencyQuestionId?: string; showErrors?: boolean; errorContext?: () => EditorErrorContext | null }>()
 const emit = defineEmits<{ 'update:modelValue': [value: SurveyAnswers] }>()
 const t = (en: string, fr: string) => props.locale === 'fr' ? fr : en
 const layout = computed(() => projectEntryLayout({ definition: props.definition, answers: props.modelValue }))
@@ -323,7 +323,7 @@ function prepareEntryFocus(input: { source: string; rowId: string | null; mode: 
 </script>
 
 <template>
-  <div ref="root" class="survey-renderer" :lang="locale">
+  <div ref="root" class="survey-renderer" :class="{ 'claim-expense-renderer': claimEditor, 'forecast-amount-renderer': forecastEditor }" :lang="locale">
     <section v-if="!readonly && showErrors && index.entries.length" class="local-error-index" :aria-labelledby="titleId">
       <h3 :id="titleId" tabindex="-1">{{ t('Correct these answers', 'Corrigez les réponses suivantes') }}</h3>
       <ol role="list" class="local-error-blocks">
@@ -360,7 +360,7 @@ function prepareEntryFocus(input: { source: string; rowId: string | null; mode: 
         <div v-if="questionFor(id)" class="survey-field">
           <template v-for="question in [questionFor(id)]" :key="question?.id">
             <template v-if="question">
-              <SurveyFinancial v-if="question.type === 'claim' || question.type === 'forecast'" :error-boundary="boundary" :question="question" :field-id="id" :model-value="modelValue[id] ?? ''" :locale="locale" :readonly="readonly" :show-errors="showErrors" @update:model-value="update(id, $event)" />
+              <SurveyFinancial v-if="question.type === 'claim' || question.type === 'forecast'" :error-boundary="boundary" :claim-editor="claimEditor" :forecast-editor="forecastEditor" :question="question" :field-id="id" :model-value="modelValue[id] ?? ''" :locale="locale" :readonly="readonly" :show-errors="showErrors" @update:model-value="update(id, $event)" />
               <fieldset v-else-if="question.type === 'repeat' || question.type === 'list'" v-error-group="{ kind: 'group', question: id, label: label(question, id) }" tabindex="-1" :data-entry-source="id" class="survey-repeat" :aria-describedby="errorFor(id) ? `${id}-group-error` : undefined">
                 <legend>{{ label(question, id) }} {{ question.required && !readonly ? t('(required)', '(obligatoire)') : '' }}</legend>
                 <gcds-error-message v-if="errorFor(id)" :id="`${id}-group-error`" :message-id="`${id}-group-error`" :lang="locale">{{ errorFor(id) }}</gcds-error-message>
@@ -379,7 +379,8 @@ function prepareEntryFocus(input: { source: string; rowId: string | null; mode: 
                 <SurveyStructuredInput :kind="question.type" :field-id="id" :label="label(question, id)" :hint="question.hint?.[locale]" :locale="locale" :raw="modelValue[id] ?? ''" :required="question.required" :readonly="readonly" :error="errorFor(id)" @change="update(id, $event)" />
               </div>
               <div v-else-if="question.type === 'upload'" v-error-group="{ kind: 'group', question: id, label: label(question, id) }" tabindex="-1">
-                <SurveyAttachments :field="question" :field-label="label(question, id)" :model-value="readUploadAnswer(modelValue[id] ?? '') ?? []" :locale="locale" :readonly="readonly" :error="errorFor(id)" @update:model-value="update(id, $event.length ? JSON.stringify($event) : '')" />
+                <h3 v-if="claimEditor || forecastEditor">{{ forecastEditor ? t('Attachments', 'Pièces jointes') : question.label[locale] }}</h3>
+                <SurveyAttachments :financial-editor="claimEditor || forecastEditor" :field="question" :field-label="label(question, id)" :model-value="readUploadAnswer(modelValue[id] ?? '') ?? []" :locale="locale" :readonly="readonly" :error="errorFor(id)" @update:model-value="update(id, $event.length ? JSON.stringify($event) : '')" />
               </div>
               <dl v-else-if="readonly || question.type === 'computed'" class="survey-answer"><dt>{{ label(question, id) }}</dt><dd>{{ readonlyValue(question, id) }}</dd></dl>
               <div v-else-if="question.type === 'date'" v-error-group="{ kind: 'group', question: id, label: label(question, id) }" tabindex="-1">

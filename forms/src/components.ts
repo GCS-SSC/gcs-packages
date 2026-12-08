@@ -5,3 +5,4 @@ export { default as SurveyCurrencyInput } from './components/SurveyCurrencyInput
 export { default as SurveyDateInput } from './components/SurveyDateInput.vue'
 export { default as DesignerSelect } from './components/DesignerSelect.vue'
 export { default as DesignerSettings } from './components/DesignerSettings.vue'
+export { default as SurveyColumnFilters } from './components/SurveyColumnFilters.vue'

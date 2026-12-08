@@ -2,7 +2,7 @@
 import { computed, nextTick, ref, useId } from 'vue'
 import { uploadDefaults, uploadFileAllowed } from '../index'
 import type { AttachmentMetadata, SurveyQuestion } from '../index'
-const props = defineProps<{ modelValue: AttachmentMetadata[]; locale: 'en' | 'fr'; readonly?: boolean; maxFiles?: number; field?: Extract<SurveyQuestion, { type: 'upload' }>; fieldLabel?: string; error?: string }>()
+const props = defineProps<{ modelValue: AttachmentMetadata[]; locale: 'en' | 'fr'; readonly?: boolean; financialEditor?: boolean; maxFiles?: number; field?: Extract<SurveyQuestion, { type: 'upload' }>; fieldLabel?: string; error?: string }>()
 const emit = defineEmits<{ 'update:modelValue': [value: AttachmentMetadata[]] }>()
 const maximum = computed(() => props.maxFiles ?? (props.field ? props.field.maxFiles ?? uploadDefaults.maxFiles : undefined))
 const atLimit = computed(() => props.modelValue.length >= (maximum.value ?? Infinity))
@@ -48,17 +48,20 @@ async function remove(id: string) {
     <p v-if="readonly && field"><strong>{{ fieldLabel ?? field.label[locale] }}</strong></p>
     <p v-if="field?.hint && !readonly">{{ field.hint[locale] }}</p>
     <gcds-file-uploader v-if="!readonly" :id="hostId" :key="uploaderKey" :uploader-id="uploaderId" :name="uploaderId"
-      :hint="t('Simulated attachments. Only file names, sizes and types are saved in this browser. Files are not uploaded or retained. Do not select sensitive documents.', 'Pièces jointes simulées. Seuls les noms, tailles et types sont enregistrés dans ce navigateur. Les fichiers ne sont ni téléversés ni conservés. Ne sélectionnez aucun document sensible.')"
+      :hint="financialEditor
+        ? t('Only the file name, size and media type are saved.', 'Seuls le nom, la taille et le type de média du fichier sont enregistrés.')
+        : t('Simulated attachments. Only file names, sizes and types are saved in this browser. Files are not uploaded or retained. Do not select sensitive documents.', 'Pièces jointes simulées. Seuls les noms, tailles et types sont enregistrés dans ce navigateur. Les fichiers ne sont ni téléversés ni conservés. Ne sélectionnez aucun document sensible.')"
       :lang="locale" :label="fieldLabel ?? field?.label[locale] ?? t('Select files to simulate an attachment', 'Sélectionnez des fichiers pour simuler une pièce jointe')"
       :disabled="atLimit" :required="field?.required" :multiple="maximum !== 1" :accept="field?.accept?.join(',')"
       :error-message="error" validate-on="other" @gcdsInput="select" />
     <gcds-error-message v-if="selectionRejected && !readonly" :message-id="hostId + '-selection-error'" :lang="locale" role="status">
       {{ t('Some files were skipped because they exceed the allowed size or count, or their type is unavailable.', 'Certains fichiers ont été ignorés en raison de leur taille, de leur type ou du nombre maximal de fichiers.') }}
     </gcds-error-message>
-    <p v-if="field && !readonly">{{ t('Maximum files:', 'Nombre maximal de fichiers :') }} {{ maximum }} · {{ t('Maximum bytes per file:', 'Nombre maximal d’octets par fichier :') }} {{ (field.maxBytes ?? uploadDefaults.maxBytes).toLocaleString(locale + '-CA') }}<template v-if="field.accept?.length"> · {{ field.accept.join(', ') }}</template></p>
+    <p v-if="field && !readonly && !financialEditor">{{ t('Maximum files:', 'Nombre maximal de fichiers :') }} {{ maximum }} · {{ t('Maximum bytes per file:', 'Nombre maximal d’octets par fichier :') }} {{ (field.maxBytes ?? uploadDefaults.maxBytes).toLocaleString(locale + '-CA') }}<template v-if="field.accept?.length"> · {{ field.accept.join(', ') }}</template></p>
     <p v-if="atLimit && !readonly" :id="`${hostId}-limit`" role="status" tabindex="-1">{{ t('Attachment limit reached.', 'Limite de pièces jointes atteinte.') }}</p>
-    <p v-if="!modelValue.length">{{ t('No documents attached.', 'Aucun document joint.') }}</p>
+    <p v-if="!modelValue.length" :class="{ 'claim-small': financialEditor }">{{ financialEditor ? t('No attachment metadata recorded.', 'Aucune métadonnée de pièce jointe enregistrée.') : t('No documents attached.', 'Aucun document joint.') }}<template v-if="financialEditor"><br>{{ t('Metadata only. File contents are never uploaded.', 'Métadonnées seulement. Le contenu des fichiers n’est jamais téléversé.') }}</template></p>
     <ul v-else><li v-for="file in modelValue" :key="file.id"><span>{{ file.name }} · {{ file.size }} {{ t('bytes', 'octets') }}</span> <gcds-button v-if="!readonly" type="button" button-role="secondary" size="small" @click="remove(file.id)">{{ t('Remove', 'Retirer') }} {{ file.name }}</gcds-button></li></ul>
+    <p v-if="financialEditor && modelValue.length" class="claim-small">{{ t('Metadata only. File contents are never uploaded.', 'Métadonnées seulement. Le contenu des fichiers n’est jamais téléversé.') }}</p>
   </div>
 </template>
 
