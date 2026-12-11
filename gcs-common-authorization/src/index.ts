@@ -1,4 +1,4 @@
-export * from './scopes'
+export * from './scopes.js'
 
 type GrantTarget<Subject extends string, Scope> = {
   subject: Subject

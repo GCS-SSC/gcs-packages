@@ -1,5 +1,5 @@
-import { grantAllows, isAuthorizationScopeCovered } from './index'
-import type { AgencyScope } from './index'
+import { grantAllows, isAuthorizationScopeCovered } from './index.js'
+import type { AgencyScope } from './index.js'
 
 export const adminRoles = ['viewer', 'editor', 'administrator'] as const
 export type AdminRole = typeof adminRoles[number]
