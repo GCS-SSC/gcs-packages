@@ -1,11 +1,13 @@
+import { readFile } from 'node:fs/promises'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CompiledQuery, Kysely, PostgresDialect, sql, type Dialect } from 'kysely'
 import { Pool } from 'pg'
 import nodeProcess from 'node:process'
 import { KyselyPGlite } from 'kysely-pglite'
-import { createAuditDialect, type AuditControl } from '../kysely'
+import { createAuditDialect, withoutAuditCapture, type AuditControl } from '../kysely'
 import type { AccessEvidence } from '../kysely'
 
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const databases: Kysely<unknown>[] = []
 afterEach(async () => {
   for (const db of databases.splice(0)) await db.destroy()
@@ -49,6 +51,46 @@ const engines: { name: string; createDialect: () => Dialect; skip: boolean }[] =
 
 for (const { name, createDialect, skip } of engines) {
   describe.skipIf(skip)(name, () => {
+    it('persists UUID query IDs and preserves supplied identities in the host access table', async () => {
+      const reported: Record<string, unknown>[] = []
+      const control: AuditControl = {
+        enabled: true,
+        identity: () => ({
+          actorUserId: 'external-actor', actorKind: 'user', requestId: 'external-request', protected: true,
+        }),
+        report: event => { reported.push(event) },
+      }
+      const db = new Kysely({ dialect: createAuditDialect(createDialect(), true, control) })
+      databases.push(db)
+      const fixture = await readFile(new URL('./fixtures/host-access-event.sql', import.meta.url), 'utf8')
+      await withoutAuditCapture(() => db.transaction().execute(async transaction => {
+        for (const statement of fixture.split(';').map(part => part.trim()).filter(Boolean)) {
+          await sql.raw(statement).execute(transaction)
+        }
+      }))
+      try {
+        const query = await sql<{ id: string; transaction_id: string }>`
+          SELECT current_setting('app.audit_query_id') AS id,
+                 current_setting('app.audit_transaction_id') AS transaction_id
+        `.execute(db)
+        await control.flush?.()
+        expect(reported).not.toContainEqual(expect.objectContaining({ event: 'audit.access_dropped' }))
+        const persisted = await withoutAuditCapture(() => sql<{ id: string; transaction_id: string; request_id: string; actor_user_id: string }>`
+          SELECT id, transaction_id, request_id, actor_user_id FROM audit.access_event
+        `.execute(db))
+        expect(persisted.rows).toEqual([{
+          ...query.rows[0], request_id: 'external-request', actor_user_id: 'external-actor',
+        }])
+        expect(persisted.rows[0]?.id).toMatch(uuid)
+        expect(persisted.rows[0]?.transaction_id).toMatch(uuid)
+      } finally {
+        await withoutAuditCapture(() => db.transaction().execute(async transaction => {
+          await sql`DROP TABLE audit.access_event`.execute(transaction)
+          await sql`DROP SCHEMA audit`.execute(transaction)
+        }))
+      }
+    })
+
     it('attributes statements on the leased connection and waits for the request to finish', async () => {
       const { db, control, events, rows } = await setup(createDialect())
       const request = { complete: false }

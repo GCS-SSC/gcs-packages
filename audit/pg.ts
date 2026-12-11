@@ -1,4 +1,4 @@
-import { nanoid } from 'nanoid'
+import { randomUUID } from 'node:crypto'
 import { Client, Pool } from 'pg'
 import type { PoolConfig } from 'pg'
 
@@ -137,7 +137,7 @@ export function createAuditedPool(
           if (!text || text.includes("set_config('app.audit_actor_id'") || text.includes("current_setting('app.audit_actor_id'")) return
           sink?.add({
             record: {
-              id: nanoid(), occurred_at: new Date().toISOString(), source: options.source, target: options.target,
+              id: randomUUID(), occurred_at: new Date().toISOString(), source: options.source, target: options.target,
               actor_id: actorId, request_id: request?.id ?? null, operation,
               duration_ms: Math.round(performance.now() - time), row_count: affectedRows(result),
               outcome: failed ? 'failed' : 'success', transaction_outcome: failed ? 'unknown' : 'committed',

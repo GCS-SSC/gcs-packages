@@ -2,7 +2,7 @@ CREATE SCHEMA audit;
 REVOKE ALL ON SCHEMA audit FROM PUBLIC;
 
 CREATE TABLE audit.change_event (
-  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
   occurred_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   relation text NOT NULL,
   operation text NOT NULL CHECK (operation IN ('INSERT', 'UPDATE', 'DELETE')),
@@ -17,8 +17,8 @@ CREATE TABLE audit.change_event (
   after_values jsonb
 );
 
-CREATE INDEX change_event_before_scope ON audit.change_event (before_scope, id DESC);
-CREATE INDEX change_event_after_scope ON audit.change_event (after_scope, id DESC);
+CREATE INDEX change_event_before_scope ON audit.change_event (before_scope, occurred_at DESC, id DESC);
+CREATE INDEX change_event_after_scope ON audit.change_event (after_scope, occurred_at DESC, id DESC);
 
 CREATE FUNCTION audit.pick(row_data jsonb, names text[]) RETURNS jsonb
 LANGUAGE sql IMMUTABLE STRICT SET search_path = pg_catalog AS $$
@@ -109,6 +109,7 @@ $$;
 
 REVOKE ALL ON FUNCTION audit.track_table(regclass, text, text[], text[], regprocedure) FROM PUBLIC;
 
+CREATE INDEX change_event_history ON audit.change_event (occurred_at DESC, id DESC);
 CREATE INDEX change_event_expiry ON audit.change_event (occurred_at, id);
 CREATE INDEX change_event_request ON audit.change_event (request_id);
 

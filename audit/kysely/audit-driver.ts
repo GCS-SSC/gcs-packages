@@ -7,7 +7,7 @@ import { createAccessLogQueue, type AccessEvidence, type AccessLogRequest } from
 import { auditProjection, returnedAuditIdentities } from './audit-projection'
 import type { AuditExecutionScope } from './audit-context'
 import { auditScope } from './audit-context'
-import { nanoid } from 'nanoid'
+import { randomUUID } from 'node:crypto'
 import { AliasNode, CompiledQuery, TableNode, type DatabaseConnection, type Dialect, type Driver, type QueryResult } from 'kysely'
 
 export interface AuditIdentity {
@@ -205,9 +205,9 @@ export const createAuditDialect = (dialect: Dialect, serialize: boolean, control
             const creationOwner = auditScope.getStore()?.creationOwner
             const inputCandidate = prepareAuditInputCandidate(query, identity.http)
             const failedInputs = finalizeAuditInputs(inputCandidate)
-            const transactionId = lease.transactionId ?? nanoid()
+            const transactionId = lease.transactionId ?? randomUUID()
             const request = control.accessRequest?.()
-            const queryId = nanoid()
+            const queryId = randomUUID()
             const previous = queryTail
             let next = () => {}
             queryTail = new Promise<void>(resolve => {
@@ -395,7 +395,7 @@ export const createAuditDialect = (dialect: Dialect, serialize: boolean, control
           await lease.raw.executeQuery(CompiledQuery.raw(`BEGIN${isolation}${mode}`))
         } else await driver.beginTransaction(lease.raw, settings)
         lease.transaction = 'active'
-        lease.transactionId = nanoid()
+        lease.transactionId = randomUUID()
         if (!control.enabled) await lease.raw.executeQuery(CompiledQuery.raw('SELECT set_config(\'app.audit_bootstrap\', \'on\', true)'))
       },
       commitTransaction: async connection => {
