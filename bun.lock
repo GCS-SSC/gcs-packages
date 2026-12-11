@@ -15,8 +15,8 @@
         "vue": "3.5.44",
       },
     },
-    "api-errors": {
-      "name": "@gcs-ssc-portal-portail/api-errors",
+    "gcs-common-api-errors": {
+      "name": "gcs-common-api-errors",
       "version": "0.1.0",
       "dependencies": {
         "zod": "^4.3.6",
@@ -28,8 +28,8 @@
         "h3",
       ],
     },
-    "audit": {
-      "name": "@gcs-ssc-portal-portail/audit",
+    "gcs-common-audit": {
+      "name": "gcs-common-audit",
       "dependencies": {
         "pg": "8.18.0",
       },
@@ -37,8 +37,12 @@
         "kysely": "^0.28.11",
       },
     },
-    "eslint-plugin": {
-      "name": "@gcs-ssc-portal-portail/eslint-plugin",
+    "gcs-common-authorization": {
+      "name": "gcs-common-authorization",
+      "version": "0.1.0",
+    },
+    "gcs-common-lint": {
+      "name": "gcs-common-lint",
       "version": "0.1.0",
       "dependencies": {
         "@typescript-eslint/parser": "8.74.0",
@@ -47,21 +51,6 @@
       "peerDependencies": {
         "eslint": "^10.0.0",
       },
-    },
-    "forms": {
-      "name": "@gcs-ssc-portal-portail/forms",
-      "version": "0.1.0",
-      "dependencies": {
-        "zod": "4.6.7",
-      },
-      "peerDependencies": {
-        "@gcds-core/components": "1.7.0",
-        "vue": "^3.5.0",
-      },
-    },
-    "gcs-common-authorization": {
-      "name": "gcs-common-authorization",
-      "version": "0.1.0",
     },
     "gcs-ssc-diagrams": {
       "name": "@gcs-ssc/diagrams",
@@ -112,8 +101,19 @@
         "vue": "^3.5.28",
       },
     },
-    "record-ids": {
-      "name": "@gcs-ssc-portal-portail/record-ids",
+    "portal-portail-forms": {
+      "name": "@gcs-ssc-portal-portail/forms",
+      "version": "0.1.0",
+      "dependencies": {
+        "zod": "4.6.7",
+      },
+      "peerDependencies": {
+        "@gcds-core/components": "1.7.0",
+        "vue": "^3.5.0",
+      },
+    },
+    "portal-portail-record-ids": {
+      "name": "portal-portail-record-ids",
       "version": "0.1.0",
       "dependencies": {
         "sqids": "0.3.0",
@@ -186,15 +186,7 @@
 
     "@gcds-core/components": ["@gcds-core/components@1.7.0", "", { "dependencies": { "@tanstack/table-core": "^8.21.3" } }, "sha512-F2Y+v14L85CE1uGgQsJWjMwqj34ijDn6trFzIeNfS3xOQYgJPzbEpGuMjfJzdGxisfX6c9dY+FLf+tgkxT42nQ=="],
 
-    "@gcs-ssc-portal-portail/api-errors": ["@gcs-ssc-portal-portail/api-errors@workspace:api-errors"],
-
-    "@gcs-ssc-portal-portail/audit": ["@gcs-ssc-portal-portail/audit@workspace:audit"],
-
-    "@gcs-ssc-portal-portail/eslint-plugin": ["@gcs-ssc-portal-portail/eslint-plugin@workspace:eslint-plugin"],
-
-    "@gcs-ssc-portal-portail/forms": ["@gcs-ssc-portal-portail/forms@workspace:forms"],
-
-    "@gcs-ssc-portal-portail/record-ids": ["@gcs-ssc-portal-portail/record-ids@workspace:record-ids"],
+    "@gcs-ssc-portal-portail/forms": ["@gcs-ssc-portal-portail/forms@workspace:portal-portail-forms"],
 
     "@gcs-ssc/diagrams": ["@gcs-ssc/diagrams@workspace:gcs-ssc-diagrams"],
 
@@ -458,7 +450,13 @@
 
     "fsevents": ["fsevents@2.3.3", "", { "os": "darwin" }, "sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw=="],
 
+    "gcs-common-api-errors": ["gcs-common-api-errors@workspace:gcs-common-api-errors"],
+
+    "gcs-common-audit": ["gcs-common-audit@workspace:gcs-common-audit"],
+
     "gcs-common-authorization": ["gcs-common-authorization@workspace:gcs-common-authorization"],
+
+    "gcs-common-lint": ["gcs-common-lint@workspace:gcs-common-lint"],
 
     "glob": ["glob@10.5.0", "", { "dependencies": { "foreground-child": "^3.1.0", "jackspeak": "^3.1.2", "minimatch": "^9.0.4", "minipass": "^7.1.2", "package-json-from-dist": "^1.0.0", "path-scurry": "^1.11.1" }, "bin": { "glob": "dist/esm/bin.mjs" } }, "sha512-DfXN8DfhJ7NH3Oe7cFmu3NCu1wKbkReJ8TorzSAFbSKrlNaQSKfIzqYqVY8zlbs2NLBbWpRiU52GX2PbaBVNkg=="],
 
@@ -615,6 +613,8 @@
     "picocolors": ["picocolors@1.1.1", "", {}, "sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA=="],
 
     "picomatch": ["picomatch@4.0.7", "", {}, "sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA=="],
+
+    "portal-portail-record-ids": ["portal-portail-record-ids@workspace:portal-portail-record-ids"],
 
     "postcss": ["postcss@8.5.34", "", { "dependencies": { "nanoid": "^3.3.20", "picocolors": "^1.1.1", "source-map-js": "^1.2.4" } }, "sha512-P1Qzj0XXZjMda74C7qiVnBG90UKNbyNUAOeQRBW8X63RsIMV57gevRqjnkELdwtZ/S2/uQFksJhmwuN8xShLPw=="],
 

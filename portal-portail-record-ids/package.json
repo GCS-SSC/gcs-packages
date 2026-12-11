@@ -1,5 +1,5 @@
 {
-  "name": "@gcs-ssc-portal-portail/record-ids",
+  "name": "portal-portail-record-ids",
   "version": "0.1.0",
   "private": true,
   "type": "module",

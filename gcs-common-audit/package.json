@@ -1,5 +1,5 @@
 {
-  "name": "@gcs-ssc-portal-portail/audit",
+  "name": "gcs-common-audit",
   "private": true,
   "type": "module",
   "exports": {

@@ -1,11 +1,11 @@
 # GCS ESLint plugin
 
-Import `@gcs-ssc-portal-portail/eslint-plugin` in an ESLint 10 flat config. Set parsers and file globs in the consumer. Use the TypeScript parser for TypeScript and the Vue parser with the TypeScript script parser for Vue.
+Import `gcs-common-lint` in an ESLint 10 flat config. Set parsers and file globs in the consumer. Use the TypeScript parser for TypeScript and the Vue parser with the TypeScript script parser for Vue.
 
 Add reusable rule implementations and their syntax tests here. Keep application-specific policy, paths, and configuration tests with the consumer.
 
 ```js
-import gcs from '@gcs-ssc-portal-portail/eslint-plugin'
+import gcs from 'gcs-common-lint'
 
 export default [
   {

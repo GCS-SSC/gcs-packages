@@ -4,7 +4,7 @@ import noServerSecrets from './no-server-secrets.js'
 export { createAuthorizationGuard } from './require-authorization-guard.js'
 
 export default {
-  meta: { name: '@gcs-ssc-portal-portail/eslint-plugin' },
+  meta: { name: 'gcs-common-lint' },
   rules: {
     'no-direct-authorize': noDirectAuthorize,
     'no-server-secrets': noServerSecrets

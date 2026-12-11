@@ -1,5 +1,5 @@
 {
-  "name": "@gcs-ssc-portal-portail/api-errors",
+  "name": "gcs-common-api-errors",
   "version": "0.1.0",
   "private": true,
   "type": "module",

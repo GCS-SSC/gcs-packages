@@ -1,5 +1,5 @@
 {
-  "name": "@gcs-ssc-portal-portail/eslint-plugin",
+  "name": "gcs-common-lint",
   "version": "0.1.0",
   "private": true,
   "type": "module",
