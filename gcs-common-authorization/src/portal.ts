@@ -1,5 +1,13 @@
+import { grantAllows, isAuthorizationScopeCovered } from './index'
+import type { AgencyScope } from './index'
+
 export const adminRoles = ['viewer', 'editor', 'administrator'] as const
 export type AdminRole = typeof adminRoles[number]
+const adminActions: Record<AdminRole, readonly ('read' | 'write')[]> = {
+  viewer: ['read'],
+  editor: ['read', 'write'],
+  administrator: ['read', 'write'],
+}
 
 export type AdminAccess =
   | { action: 'identity' | 'manage-access' | 'read-audit' }
@@ -11,8 +19,12 @@ export function adminAccessAllowed(access: AdminAccess, principal: {
 }): boolean {
   if (access.action === 'identity' || principal.isRoot) return true
   const { grant } = principal
-  if (!('agencyId' in access) || !grant || grant.agencyId !== access.agencyId) return false
-  return access.action === 'read' || grant.role !== 'viewer'
+  if (!('agencyId' in access) || !grant) return false
+  return grantAllows<'agency', 'read' | 'write', AgencyScope>(
+    { subject: 'agency', actions: adminActions[grant.role], scope: { type: 'agency', agencyId: grant.agencyId } },
+    { subject: 'agency', action: access.action, scope: { type: 'agency', agencyId: access.agencyId } },
+    isAuthorizationScopeCovered,
+  )
 }
 
 export const integrationOperations = ['context:write', 'submissions:read', 'submissions:ack'] as const
@@ -21,6 +33,11 @@ export type IntegrationOperation = typeof integrationOperations[number]
 export const portalRoles = ['viewer', 'contributor', 'manager'] as const
 export type PortalRole = typeof portalRoles[number]
 export type PortalAction = 'view' | 'edit' | 'submit'
+const portalActions: Record<PortalRole, readonly PortalAction[]> = {
+  viewer: ['view'],
+  contributor: ['view', 'edit'],
+  manager: ['view', 'edit', 'submit'],
+}
 export type MembershipRole = 'owner' | 'member'
 
 export type PortalSubject =
@@ -57,9 +74,9 @@ export function portalAccessAllowed(access: Exclude<PortalAccess, { action: 'ide
   if (access.action === 'manage-members') return membership.role === 'owner'
   if (!grant || !('subject' in access)) return false
   const scope = scopeForPortalSubject(access.subject)
-  if (scope.agencyId !== grant.agencyId || scope.kind !== grant.kind
-    || scope.recordId !== grant.recordId || scope.subject !== grant.subject) return false
-  if (access.action === 'view') return true
-  if (access.action === 'edit') return grant.role !== 'viewer'
-  return grant.role === 'manager'
+  return grantAllows<string, PortalAction, PortalGrantScope>(
+    { subject: grant.subject, actions: portalActions[grant.role], scope: grant },
+    { subject: scope.subject, action: access.action, scope },
+    (held, required) => held.agencyId === required.agencyId && held.kind === required.kind && held.recordId === required.recordId,
+  )
 }

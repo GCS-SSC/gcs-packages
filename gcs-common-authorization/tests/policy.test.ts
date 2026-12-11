@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
-import { adminAccessAllowed, portalAccessAllowed, scopeForPortalSubject } from '../src/index'
-import type { PortalSubject } from '../src/index'
+import { adminAccessAllowed, portalAccessAllowed, scopeForPortalSubject } from '../src/portal'
+import type { PortalSubject } from '../src/portal'
 
 test('Admin grants allow agency operations at the assigned agency only', () => {
   const viewer = { isRoot: false, grant: { agencyId: 'agency-one', role: 'viewer' } } as const
