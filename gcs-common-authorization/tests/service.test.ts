@@ -1,21 +1,19 @@
 import { describe, expect, test } from 'bun:test'
 import { createAuthorizationService } from '../src/index.js'
 import type { AuthorizationPolicy, GrantFact, PolicyGrant, PolicyScope } from '../src/index.js'
-import { adminActions, portalActions, scopeForPortalSubject } from '../src/portal.js'
-import type { AdminAccess, AdminRole, MembershipRole, PortalAccess, PortalGrantScope, PortalRole } from '../src/portal.js'
 
 const unauthorized = () => { throw new Error('401') }
 const forbidden = () => { throw new Error('403') }
 const notFound = () => { throw new Error('404') }
 
 describe('shared authorization service', () => {
-  test('Admin authenticates, permits root or a matching agency grant, then resolves the agency', async () => {
+  test('the service authenticates, evaluates an alternative, then resolves the resource', async () => {
     type Principal = { userId: string; isRoot: boolean }
-    type Grant = { agencyId: string; role: AdminRole }
+    type Grant = { agencyId: string; actions: readonly ('read' | 'write')[] }
     type Store = { signedIn: boolean; isRoot: boolean; grant?: Grant; agencyExists: boolean }
-    type Access = { kind: 'agency'; request: Extract<AdminAccess, { agencyId: string }> }
+    type Access = { kind: 'agency'; request: { agencyId: string; action: 'write' } }
     type Facts = { root: boolean; agencyGrant: GrantFact }
-    const request: Store = { signedIn: true, isRoot: false, grant: { agencyId: 'a', role: 'editor' }, agencyExists: true }
+    const request: Store = { signedIn: true, isRoot: false, grant: { agencyId: 'a', actions: ['read', 'write'] }, agencyExists: true }
     const calls: string[] = []
     const policy: AuthorizationPolicy<Store, Access, Store, Principal, Facts, string> = {
       rules: {
@@ -34,7 +32,7 @@ describe('shared authorization service', () => {
         return {
           root: false,
           agencyGrant: {
-            grants: [{ subject: 'agency', actions: adminActions[grant.role], scope: { type: 'agency', agencyId: grant.agencyId } }],
+            grants: [{ subject: 'agency', actions: grant.actions, scope: { type: 'agency', agencyId: grant.agencyId } }],
             subject: 'agency', action: access.request.action,
             scopes: [{ type: 'agency', agencyId: access.request.agencyId }],
           },
@@ -57,7 +55,7 @@ describe('shared authorization service', () => {
     })).rejects.toThrow('401')
     expect(calls.splice(0)).toEqual(['identity'])
 
-    for (const grant of [undefined, { agencyId: 'a', role: 'viewer' }, { agencyId: 'b', role: 'editor' }] satisfies (Grant | undefined)[]) {
+    for (const grant of [undefined, { agencyId: 'a', actions: ['read'] }, { agencyId: 'b', actions: ['read', 'write'] }] satisfies (Grant | undefined)[]) {
       const transaction = { signedIn: true, isRoot: false, grant, agencyExists: false }
       await expect(service.authorizeFresh({ event: request, access, transaction })).rejects.toThrow('403')
       expect(calls.splice(0)).toEqual(['identity', 'grant'])
@@ -69,82 +67,72 @@ describe('shared authorization service', () => {
     expect(calls).toEqual(['identity', 'agency'])
   })
 
-  test('Portal requires an organization membership and an exact subject grant', async () => {
-    type Membership = { organizationId: string; role: MembershipRole }
-    type Grant = PortalGrantScope & { role: PortalRole }
-    type Store = { membership?: Membership; grant?: Grant }
-    type Access =
-      | { kind: 'identity' }
-      | { kind: 'subject'; request: Extract<PortalAccess, { subject: unknown }> }
-    type Facts = { membership: boolean; subjectGrant: GrantFact & { role: PortalRole } }
-    const access = {
-      kind: 'subject',
-      request: {
-        action: 'submit', organizationId: 'org',
-        subject: { kind: 'agreement', id: 'agreement-a', agencyId: 'a', subject: 'claim' },
-      },
-    } satisfies Access
-    const grant: Grant = { ...scopeForPortalSubject(access.request.subject), role: 'manager' }
-    const event: Store = { membership: { organizationId: 'org', role: 'owner' }, grant }
+  test('the service requires a relationship and a grant that matches every exact scope key', async () => {
+    type Access = { kind: 'identity' } | { kind: 'edit'; workspaceId: string; recordId: string }
+    type Store = { workspaceId?: string; grant?: PolicyGrant }
+    type Facts = { member: boolean; grant: GrantFact }
+    const access = { kind: 'edit', workspaceId: 'group-a', recordId: 'record-a' } satisfies Access
+    const grant = {
+      subject: 'record',
+      actions: ['read', 'edit'],
+      scope: { type: 'exact', keys: [access.workspaceId, access.recordId] },
+    } satisfies PolicyGrant
+    const event: Store = { workspaceId: access.workspaceId, grant }
     let membershipReads = 0
     let grantReads = 0
     const policy: AuthorizationPolicy<Store, Access, Store, string, Facts, string> = {
       rules: {
         identity: { kind: 'authenticated' },
-        subject: { kind: 'all', rules: [{ kind: 'fact', key: 'membership' }, { kind: 'grant', key: 'subjectGrant', match: 'all' }] },
+        edit: { kind: 'all', rules: [{ kind: 'fact', key: 'member' }, { kind: 'grant', key: 'grant', match: 'all' }] },
       },
       loadPrincipal: () => 'user',
       loadFacts({ access, event, source }) {
         if (access.kind === 'identity') return {}
         membershipReads++
-        const { membership, grant } = source.kind === 'transaction' ? source.transaction : event
-        if (membership?.organizationId !== access.request.organizationId) return { membership: false }
+        const { workspaceId, grant } = source.kind === 'transaction' ? source.transaction : event
+        if (workspaceId !== access.workspaceId) return { member: false }
         grantReads++
-        if (!grant) return { membership: true }
-        const scope = scopeForPortalSubject(access.request.subject)
+        if (!grant) return { member: true }
         return {
-          membership: true,
-          subjectGrant: {
-            grants: [{
-              subject: grant.subject, actions: portalActions[grant.role],
-              scope: { type: 'exact', keys: [membership.organizationId, grant.agencyId, grant.kind, grant.recordId] },
-            }],
-            subject: scope.subject, action: access.request.action,
-            scopes: [{ type: 'exact', keys: [access.request.organizationId, scope.agencyId, scope.kind, scope.recordId] }],
-            role: grant.role,
+          member: true,
+          grant: {
+            grants: [grant],
+            subject: 'record',
+            action: 'edit',
+            scopes: [{ type: 'exact', keys: [access.workspaceId, access.recordId] }],
           },
         }
       },
       deny: forbidden,
-      resolveAuthorized: ({ principal, facts }) => facts.subjectGrant?.role ?? principal,
+      resolveAuthorized: ({ principal, facts }) => facts.grant?.subject ?? principal,
     }
     const service = createAuthorizationService(policy)
     expect(await service.authorize({ event, access: { kind: 'identity' } })).toBe('user')
     expect(membershipReads).toBe(0)
     expect(grantReads).toBe(0)
-    expect(await service.authorize({ event, access })).toBe('manager')
+    expect(await service.authorize({ event, access })).toBe('record')
     await expect(service.authorizeFresh({ event, access, transaction: { grant } })).rejects.toThrow('403')
     expect(grantReads).toBe(1)
 
     for (const transaction of [
       { ...event, grant: undefined },
-      { ...event, grant: { ...grant, recordId: 'agreement-b' } },
-      { ...event, grant: { ...grant, subject: 'report' } },
-      { ...event, grant: { ...grant, role: 'contributor' } },
+      { ...event, grant: { ...grant, scope: { type: 'exact', keys: [access.workspaceId, 'other-record'] } } },
+      { ...event, grant: { ...grant, subject: 'other-subject' } },
+      { ...event, grant: { ...grant, actions: ['read'] } },
     ] satisfies Store[]) {
       await expect(service.authorizeFresh({ event, access, transaction })).rejects.toThrow('403')
     }
-    expect(await service.authorizeFresh({ event, access, transaction: event })).toBe('manager')
+    expect(await service.authorizeFresh({ event, access, transaction: event })).toBe('record')
   })
 
-  test('Host combines a fresh role ceiling with the exact assignment from the same caller transaction', async () => {
+  test('the service loads a fresh principal and assignment from the same caller transaction', async () => {
     type Store = { grants: PolicyGrant[]; assignedId: string; scopes: PolicyScope[] }
-    type Access = { kind: 'assigned'; subject: 'agreement'; action: 'update'; targetId: string }
+    type Access = { kind: 'assigned'; subject: 'record'; action: 'update'; targetId: string }
     type Facts = { assigned: boolean; roleCeiling: GrantFact }
     const scope = { type: 'program', agencyId: 'a', transferPaymentId: 'p' } satisfies PolicyScope
-    const access = { kind: 'assigned', subject: 'agreement', action: 'update', targetId: 'agreement-a' } satisfies Access
+    const access = { kind: 'assigned', subject: 'record', action: 'update', targetId: 'record-a' } satisfies Access
     const request: Store = {
-      grants: [{ subject: 'agreement', actions: ['update'], scope }], assignedId: access.targetId, scopes: [scope],
+      grants: [{ subject: 'record', actions: ['update'], scope }], assignedId: access.targetId, scopes: [scope],
     }
     const observed: Store[] = []
     const policy: AuthorizationPolicy<Store, Access, Store, PolicyGrant[], Facts, string> = {
@@ -171,7 +159,7 @@ describe('shared authorization service', () => {
     expect(await service.authorize({ event: request, access })).toBe(access.targetId)
     for (const transaction of [
       { ...request, grants: [] },
-      { ...request, assignedId: 'agreement-b' },
+      { ...request, assignedId: 'record-b' },
       { ...request, scopes: [] },
       { ...request, scopes: [scope, { ...scope, transferPaymentId: 'other' }] },
     ] satisfies Store[]) {
@@ -191,8 +179,8 @@ describe('shared authorization service', () => {
     const matchingScope = { type: 'agency', agencyId: 'a' } satisfies PolicyScope
     const otherScope = { type: 'agency', agencyId: 'b' } satisfies PolicyScope
     const role: GrantFact = {
-      grants: [{ subject: 'agreement', actions: ['read'], scope: matchingScope }],
-      subject: 'agreement', action: 'read', scopes: [otherScope, matchingScope],
+      grants: [{ subject: 'record', actions: ['read'], scope: matchingScope }],
+      subject: 'record', action: 'read', scopes: [otherScope, matchingScope],
     }
     const policy: AuthorizationPolicy<GrantFact, Access, object, string, Facts, string> = {
       rules: {

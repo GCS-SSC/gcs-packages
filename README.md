@@ -6,7 +6,7 @@ These Bun workspaces contain the reusable packages extracted from GCS-SSC's Admi
 | --- | --- |
 | `api-errors` | JSON error contracts and client decoding. The `/h3` subpath is server-only. |
 | `audit` | Request and transaction attribution, PostgreSQL adapters, and audit SQL. |
-| `gcs-common-authorization` | Grant evaluation, GCS-SSC scope coverage, and Admin and Portal policy through `/portal`. Applications own identity and enforcement. |
+| `gcs-common-authorization` | Grant matching, scope coverage, and policy evaluation. Applications define their roles and rules and own identity and enforcement. |
 | [`forms`](forms/README.md) | Vue form authoring and rendering, definitions, validation, and money utilities. |
 | `record-ids` | Entity prefixes and Sqid formatting. |
 | [`eslint-plugin`](eslint-plugin/README.md) | ESLint checks and the source comment inventory. |

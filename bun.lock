@@ -63,13 +63,6 @@
       "name": "gcs-common-authorization",
       "version": "0.1.0",
     },
-    "gcs-ssc-authorization": {
-      "name": "@gcs-ssc/authorization",
-      "version": "0.1.0",
-      "dependencies": {
-        "gcs-common-authorization": "workspace:*",
-      },
-    },
     "gcs-ssc-diagrams": {
       "name": "@gcs-ssc/diagrams",
       "version": "0.1.0",
@@ -202,8 +195,6 @@
     "@gcs-ssc-portal-portail/forms": ["@gcs-ssc-portal-portail/forms@workspace:forms"],
 
     "@gcs-ssc-portal-portail/record-ids": ["@gcs-ssc-portal-portail/record-ids@workspace:record-ids"],
-
-    "@gcs-ssc/authorization": ["@gcs-ssc/authorization@workspace:gcs-ssc-authorization"],
 
     "@gcs-ssc/diagrams": ["@gcs-ssc/diagrams@workspace:gcs-ssc-diagrams"],
 
