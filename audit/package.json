@@ -4,10 +4,14 @@
   "type": "module",
   "exports": {
     ".": "./index.ts",
-    "./pg": "./pg.ts"
+    "./pg": "./pg.ts",
+    "./kysely": "./kysely/index.ts"
   },
   "dependencies": {
     "nanoid": "^5.1.6",
     "pg": "8.18.0"
+  },
+  "peerDependencies": {
+    "kysely": "^0.28.11"
   }
 }
