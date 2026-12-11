@@ -1,9 +1,10 @@
-import { grantAllows, isAuthorizationScopeCovered } from './index.js'
-import type { AgencyScope } from './index.js'
+import { grantAllows } from './grants.js'
+import { isAuthorizationScopeCovered } from './scopes.js'
+import type { AgencyScope } from './scopes.js'
 
 export const adminRoles = ['viewer', 'editor', 'administrator'] as const
 export type AdminRole = typeof adminRoles[number]
-const adminActions: Record<AdminRole, readonly ('read' | 'write')[]> = {
+export const adminActions: Readonly<Record<AdminRole, readonly ('read' | 'write')[]>> = {
   viewer: ['read'],
   editor: ['read', 'write'],
   administrator: ['read', 'write'],
@@ -33,7 +34,7 @@ export type IntegrationOperation = typeof integrationOperations[number]
 export const portalRoles = ['viewer', 'contributor', 'manager'] as const
 export type PortalRole = typeof portalRoles[number]
 export type PortalAction = 'view' | 'edit' | 'submit'
-const portalActions: Record<PortalRole, readonly PortalAction[]> = {
+export const portalActions: Readonly<Record<PortalRole, readonly PortalAction[]>> = {
   viewer: ['view'],
   contributor: ['view', 'edit'],
   manager: ['view', 'edit', 'submit'],
