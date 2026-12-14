@@ -1,48 +1,30 @@
-# GCS form builder and renderer
+# Form definitions and validation
 
-`@gcs-ssc-portal-portail/forms` is a browser-safe Vue 3 package for building, previewing, rendering, and validating bilingual schema-v6 forms. It includes conditional rules and branching, repeat groups, structured fields, attachment metadata, and Claim and Forecast controls. The host application owns form IDs, persistence, permissions, publication, and submitted snapshots.
+`@gcs-ssc-portal-portail/forms` provides browser-safe TypeScript for bilingual schema-v6 forms. Zod is the only dependency. A host can create and edit definitions, resolve pages, validate answers and transfer definitions as JSON. The host owns rendering, interface translations, file selection, permissions, persistence, publication and immutable snapshots.
 
-## Install in another app
+## Use the package
 
-Run `bun pm pack` in this directory and install the resulting archive in a Vue app. The package ships TypeScript and Vue single-file component source. Use a bundler with Vue SFC support, such as Vite or Nuxt, with peer versions from [package.json](package.json). Configure Vue's template compiler with `isCustomElement: tag => tag.startsWith('gcds-')`.
-
-Load the GCDS stylesheet and register the form elements from a client entry or client-only plugin.
+Run `bun pm pack` in this directory and install the archive in a project that can load TypeScript source. The [manifest](package.json) defines the public entry points.
 
 ```ts
-import '@gcds-core/components/dist/gcds/gcds.css'
-import { registerFormElements } from '@gcs-ssc-portal-portail/forms/register'
+import { createFormDefinition, exportDefinitionJson, importDefinitionJson } from '@gcs-ssc-portal-portail/forms'
+import { parseMoney } from '@gcs-ssc-portal-portail/forms/money'
 
-registerFormElements()
+const result = exportDefinitionJson(createFormDefinition())
+if (result.kind === 'exported') {
+  const imported = importDefinitionJson(result.json)
+  console.log(imported.kind)
+}
+
+const amount = parseMoney('0.00')
 ```
 
-## Embed the components
+- Use `validateDefinition` for the working definition and `validateSurveyAnswers` for respondent answers. The runtime supports branching, repeat groups, structured answers and attachment metadata.
+- JSON import distinguishes unreadable or oversized files from structurally invalid definitions. Export validates the definition before serialization.
+- `addFormField` includes email, number, tables, activities, budgets and calculated text. Table columns accept text, number and date. `defaultGrantConfig` creates editable activity or budget settings. Required activity choices need corresponding options. A budget needs a fiscal year and a cost item linked to a category.
+- The Calculated text contract requires a bilingual `template`, for example `{ en: "Region: {{region}}", fr: "Région : {{region}}" }`. Each language allows up to 500 characters. Use the same set of 1–20 distinct `{{questionId}}` references in both languages and list each ID once in `sourceIds`. Pass the form language to `computedValue` to render choice labels while preserving option IDs in answers. The sources must be earlier, accessible answers accepted by `computedSourceAllowed`. With no eligible source, the new field needs configuration before save. Respondents cannot supply a calculated answer.
+- Claim and Forecast are configurable fields. Amounts preserve exact cents and distinguish blank, invalid and explicit zero. Forecast period counts follow the configured monthly or quarterly cadence.
 
-```vue
-<script setup lang="ts">
-import { ref, shallowRef } from 'vue'
-import { createFormDefinition } from '@gcs-ssc-portal-portail/forms'
-import type { SurveyAnswers } from '@gcs-ssc-portal-portail/forms'
-import { FormEditor, SurveyRenderer } from '@gcs-ssc-portal-portail/forms/components'
+## Provenance
 
-const definition = shallowRef(createFormDefinition())
-const nextSequence = ref(2)
-const answers = ref<SurveyAnswers>({})
-</script>
-
-<template>
-  <FormEditor v-model:definition="definition" v-model:next-question-sequence="nextSequence" locale="en" />
-  <SurveyRenderer v-model="answers" :definition="definition" locale="en" />
-</template>
-```
-
-- Mount one `FormEditor` per document. Pass validation issues to its `issues` prop and use its `save`, `preview`, or `publish` events to connect host actions. A `financial` configuration enables Claim and Forecast fields. The `settings` slot can embed `DesignerSettings` with host-supplied audience options.
-- Use `FormPreview` for guided author testing or `SurveyRenderer` for respondent entry and read-only answers. Pass `page-id` for one resolved page and `readonly` for submitted answers.
-- Import `validateDefinition`, `validateSurveyAnswers`, `importDefinitionJson`, and `exportDefinitionJson` from the package root, including in Bun or bundler-backed server code. JSON transfers definitions. Import distinguishes unreadable or oversized JSON from structurally invalid definitions. The host owns file selection and downloads.
-
-## Schema and provenance
-
-The authoring API supports the existing builder field catalogue. The renderer also handles previously supported configured tables, budgets, and activities. Amount validation preserves exact cents, localized draft text, and explicit zero. Financial period arrays follow the definition's monthly or quarterly cadence. File selection retains metadata.
-
-The [vendored runtime](src/vendor) comes from `@stakeholder/survey` 1.0.0 at upstream commit `7021ab6d192539b0dabc5dd4f9a72f24039823c3`. The [MIT license](src/vendor/LICENSE) and [capture hashes](src/source-provenance.json) travel with the package. The package has no sibling checkout dependency.
-
-Entry layout follows resolved order without changing the caller's raw answers. The source-row layout retains existing rows independently of the resolver's configured cap. Error presentation consumes values and leaves DOM ownership to the mounted adapter. Preview feedback keeps the first authoritative issue, and financial totals require valid values for every displayed amount, including explicit zero. Currency rendering accepts previously saved decimal-comma drafts.
+The [vendored runtime](src/vendor) comes from `@stakeholder/survey` 1.0.0 at upstream commit `7021ab6d192539b0dabc5dd4f9a72f24039823c3`. The [MIT license](src/vendor/LICENSE) and [capture hashes](src/source-provenance.json) travel with the package. The hashes describe the original capture. The budget calculations from `vendor/grant-fields.ts` now live in [grant-totals.ts](src/vendor/grant-totals.ts). No sibling checkout is required.

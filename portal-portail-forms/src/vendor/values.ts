@@ -1,3 +1,4 @@
+export const computedToken = /\{\{([a-zA-Z][a-zA-Z0-9_-]{0,63})\}\}/g
 export const isCalendarDate = (value: string) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000-')) return false
   const date = new Date(`${value}T00:00:00.000Z`)

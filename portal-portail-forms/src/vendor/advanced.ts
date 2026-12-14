@@ -1,7 +1,7 @@
 import { readStructuredAnswer, readUploadAnswer } from './designer-fields.js'
 import { z } from 'zod'
 import { financialAnswerCount } from './financial.js'
-import { compareDecimal, getAnswer, isCalendarDate } from './values.js'
+import { compareDecimal, computedToken, getAnswer, isCalendarDate } from './values.js'
 import type { AdvancedGroup, AdvancedQuestion, AdvancedSurvey, SurveyCondition } from './model.js'
 import type { SurveyAnswers } from './answers.js'
 
@@ -46,7 +46,7 @@ export const tableTotalsMode = (question: { type: string; totals?: 'none' | 'row
 /** Decimal addition avoids floating-point rounding; invalid cells make the affected total unavailable. */
 const sumCells = (cells: string[]): string | null => {
   const values = cells.filter(value => value.trim())
-  if (values.some(value => !/^-?(?:\d+(?:\.\d+)?|\.\d+)$/.test(value) || !Number.isFinite(Number(value)))) return null
+  if (values.some(value => !isDecimal(value))) return null
   const scale = Math.max(0, ...values.map(value => (value.split('.')[1] ?? '').length))
   const total = values.reduce((sum, value) => {
     const negative = value.startsWith('-')
@@ -73,6 +73,7 @@ export const sourceKey = (id: string, path: string[], active: ReadonlySet<string
 }
 const valueFor = (question: AdvancedQuestion, key: string, answers: SurveyAnswers) => {
   if (question.type === 'checkboxes' || question.type === 'multiselect') return parseChoices(getAnswer(answers, key)).join(', ')
+  if (question.type === 'table') return parseTable(getAnswer(answers, key), question.maxRows).length ? 'answered' : ''
   if (question.type === 'upload') return readUploadAnswer(getAnswer(answers, key))?.length ? 'answered' : ''
   if (question.type === 'address' || question.type === 'contact') {
     const answer = readStructuredAnswer(question.type, getAnswer(answers, key))
@@ -89,16 +90,30 @@ const valueFor = (question: AdvancedQuestion, key: string, answers: SurveyAnswer
   }
   return getAnswer(answers, key)
 }
-export const computedValue = (question: Extract<AdvancedQuestion, { type: 'computed' }>, path: string[],
-  answers: SurveyAnswers, active: ReadonlySet<string>, questions: Map<string, AdvancedQuestion>) =>
-  question.template.replace(/\{\{([a-zA-Z][a-zA-Z0-9_-]{0,63})\}\}/g, (_, id: string) => {
+type ComputedQuestion = Extract<AdvancedQuestion, { type: 'computed' }>
+const interpolate = (question: ComputedQuestion, path: string[],
+  answers: SurveyAnswers, active: ReadonlySet<string>, questions: Map<string, AdvancedQuestion>, mode: 'en' | 'fr' | 'condition') =>
+  question.template[mode === 'condition' ? 'en' : mode].replace(computedToken, (_, id: string) => {
     if (!question.sourceIds.includes(id)) return ''
     const key = sourceKey(id, path, active)
     const source = questions.get(id)
-    return key && source ? valueFor(source, key, answers) : ''
+    if (!key || !source) return ''
+    if (mode === 'condition') return valueFor(source, key, answers)
+    const raw = getAnswer(answers, key)
+    if (source.type === 'select') return source.options.find(option => option.value === raw)?.label[mode] ?? ''
+    if (source.type === 'checkboxes' || source.type === 'multiselect') {
+      const selected = parseChoices(raw)
+      return source.options.filter(option => selected.includes(option.value)).map(option => option.label[mode]).join(', ')
+    }
+    if (source.type === 'attestation') return raw === 'yes' ? mode === 'fr' ? 'Confirmé' : 'Confirmed' : ''
+    return valueFor(source, key, answers)
   })
 
-const isDecimal = (value: string) => /^-?(?:\d+(?:\.\d+)?|\.\d+)$/.test(value) && Number.isFinite(Number(value))
+export const computedValue = (question: ComputedQuestion, path: string[], answers: SurveyAnswers,
+  active: ReadonlySet<string>, questions: Map<string, AdvancedQuestion>, locale: 'en' | 'fr') =>
+  interpolate(question, path, answers, active, questions, locale)
+
+export const isDecimal = (value: string) => /^-?(?:\d+(?:\.\d+)?|\.\d+)$/.test(value) && Number.isFinite(Number(value))
 
 /** Conditions in a repeated group resolve against the nearest repeated instance. */
 export const matchesAdvancedCondition = (condition: SurveyCondition, path: string[],
@@ -109,15 +124,16 @@ export const matchesAdvancedCondition = (condition: SurveyCondition, path: strin
     if (!key) return false
     const question = questions.get(predicate.questionId)
     const value = question?.type === 'computed'
-      ? computedValue(question, path, answers, active, questions)
+      ? interpolate(question, path, answers, active, questions, 'condition')
       : question ? valueFor(question, key, answers) : ''
     if (predicate.operator === 'answered') return Boolean(value.trim())
     if (predicate.operator === 'notAnswered') return !value.trim()
     if (!value.trim()) return false
     switch (predicate.operator) {
       case 'equals': case 'notEquals': {
-        if (question?.type === 'currency' && (!isDecimal(value) || !isDecimal(predicate.value))) return false
-        const matches = question?.type === 'currency' ? compareDecimal(value, predicate.value) === 0 : value === predicate.value
+        const decimal = question?.type === 'number' || question?.type === 'currency'
+        if (decimal && (!isDecimal(value) || !isDecimal(predicate.value))) return false
+        const matches = decimal ? compareDecimal(value, predicate.value) === 0 : value === predicate.value
         return predicate.operator === 'equals' ? matches : !matches
       }
       case 'contains': return question?.type === 'checkboxes' || question?.type === 'multiselect' ? parseChoices(getAnswer(answers, key)).includes(predicate.value) : value.includes(predicate.value)

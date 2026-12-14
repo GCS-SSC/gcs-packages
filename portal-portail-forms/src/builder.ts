@@ -1,8 +1,9 @@
 import { z } from 'zod'
-import { conditionPredicates, designerSurveySchema, emptyFinancialConfig, financialConfigurationReady } from './vendor/index'
-import type { AdvancedGroup, FinancialConfig, SurveyDefinition, SurveyQuestion } from './vendor/index'
+import { wordLimits } from './words'
+import { computedSourceAllowed, conditionPredicates, designerSurveySchema, emptyActivityConfig, emptyBudgetConfig, emptyFinancialConfig, financialConfigurationReady, grantConfigurationReady } from './vendor/index'
+import type { ActivityConfig, AdvancedGroup, BudgetConfig, FieldRule, FinancialConfig, SurveyCondition, SurveyDefinition, SurveyQuestion } from './vendor/index'
 
-export const fieldKinds = ['text', 'textarea', 'select', 'multiselect', 'checkboxes', 'date', 'currency', 'address', 'contact', 'attestation', 'upload', 'repeat', 'claim', 'forecast'] as const
+export const fieldKinds = ['text', 'textarea', 'email', 'number', 'select', 'multiselect', 'checkboxes', 'date', 'currency', 'address', 'contact', 'attestation', 'upload', 'repeat', 'table', 'activities', 'budget', 'computed', 'claim', 'forecast'] as const
 export type FieldKind = typeof fieldKinds[number]
 export const maximumFields = 50
 const fieldKindSchema = z.enum(fieldKinds)
@@ -53,6 +54,8 @@ export function validateDefinition(input: unknown, financialSource?: FinancialCo
     if (question.type === 'repeat' && (groups.filter(group => group.repeatFor === question.id).length !== 1
       || !definition.pages.some(page => page.questionIds.includes(question.id))))
       issues.push(issue(['questions', index], 'schema', 'Every repeat field requires one top-level repeating group.'))
+    if ((question.type === 'budget' || question.type === 'activities') && !grantConfigurationReady(question))
+      issues.push(issue(['questions', index, 'config'], 'schema', 'Complete the grant options required to answer this question.'))
     if (question.type === 'claim' || question.type === 'forecast') {
       if (!financialConfigurationReady(question)) issues.push(issue(['questions', index, 'config'], 'financial', 'Choose at least one complete budget combination.'))
       if (financialSource && !sourceMatches(question.config, financialSource)) issues.push(issue(['questions', index, 'config'], 'financial', 'Keep the captured GCS financial source values unchanged.'))
@@ -75,6 +78,22 @@ export function createFormDefinition(): SurveyDefinition {
   }
 }
 
+export function defaultGrantConfig(type: 'activities'): ActivityConfig
+export function defaultGrantConfig(type: 'budget'): BudgetConfig
+export function defaultGrantConfig(type: 'activities' | 'budget'): ActivityConfig | BudgetConfig {
+  if (type === 'activities') return { ...emptyActivityConfig(), requireOutcomes: false, requireResponsibleParties: false }
+  const categoryId = 'category_1'
+  return {
+    ...emptyBudgetConfig(),
+    categories: [{ id: categoryId, label: text('Category 1', 'Catégorie 1') }],
+    fiscalYears: [{ id: 'year_1', label: text('Fiscal year 1', 'Exercice 1') }],
+    costItems: [{
+      id: 'item_1', categoryId, label: text('Cost item 1', 'Poste de coût 1'),
+      calculation: { mode: 'manual', sourceCategoryId: null, percentage: null, allowOverride: false },
+    }],
+  }
+}
+
 export function addFormField({ definition, nextQuestionSequence, type, financialConfig, makeQuestionId }: { financialConfig?: FinancialConfig; makeQuestionId?: () => string; definition: SurveyDefinition; nextQuestionSequence: number; type: FieldKind }): { definition: SurveyDefinition; questionId: string; nextQuestionSequence: number } {
   const value = clone(definition)
   const count = type === 'repeat' ? 2 : 1
@@ -93,14 +112,27 @@ export function addFormField({ definition, nextQuestionSequence, type, financial
   switch (type) {
     case 'text': question = { ...base, type, maxLength: 200 }; break
     case 'textarea': question = { ...base, type, maxLength: 2000 }; break
-    case 'date': case 'address': case 'contact': case 'attestation': case 'upload':
+    case 'activities': question = { ...base, type, config: defaultGrantConfig(type) }; break
+    case 'budget': question = { ...base, type, config: defaultGrantConfig(type) }; break
+    case 'table':
+      question = { ...base, type, maxRows: 20, totals: 'none',
+        columns: [{ id: 'column_1', type: 'text', label: text('Column 1', 'Colonne 1'), required: false }] }
+      break
+    case 'computed': {
+      const eligible = new Set(value.questions.filter(computedSourceAllowed).map(item => item.id))
+      const source = value.pages[0]?.questionIds.findLast(item => eligible.has(item))
+      const reference = source ? '{{' + source + '}}' : ''
+      question = { ...base, type, template: text(reference, reference), sourceIds: source ? [source] : [] }
+      break
+    }
+    case 'email': case 'number': case 'date': case 'address': case 'contact': case 'attestation': case 'upload':
       question = { ...base, type }; break
     case 'currency': question = { ...base, type, currency: 'CAD' }; break
     case 'multiselect': case 'checkboxes': case 'select': question = { ...base, type, ...(type === 'select' ? { presentation: 'dropdown' as const } : {}), options: [{ value: 'yes', label: text('Yes', 'Oui') }, { value: 'no', label: text('No', 'Non') }] }; break
     case 'repeat': {
       question = { ...base, type, maxItems: 3 }
       const childId = nextId()
-      value.questions.push({ id: childId, type: 'text', label: text('Entry name', 'Nom de l’entrée'), required: true, maxLength: 200 })
+      value.questions.push({ id: childId, type: 'text', label: text('Entry name', 'Nom de l’entrée'), required: true, maxLength: 200, wordLimit: wordLimits.text })
       value.pages = value.pages.map((page, index) => index ? page : { ...page, groups: [...page.groups, {
         id: `group_${id}`, title: text('Entry {{item}}', 'Entrée {{item}}'), repeatFor: id, questionIds: [childId], groups: [],
       }] })
@@ -142,10 +174,30 @@ export function removeFormField({ definition, questionId }: { definition: Survey
   groups.filter(group => group.repeatFor === questionId).forEach(group => {
     for (const child of [group, ...nestedGroups(group.groups)]) child.questionIds.forEach(id => removed.add(id))
   })
-  const dependents = definition.questions.filter(question => !removed.has(question.id)
-    && conditionPredicates(question.visibleWhen).some(predicate => removed.has(predicate.questionId)))
-  const structuralReference = definition.pages.some(page => page.branches.some(branch => conditionPredicates(branch.when).some(predicate => removed.has(predicate.questionId))))
-    || groups.some(group => conditionPredicates(group.visibleWhen).some(predicate => removed.has(predicate.questionId)))
+  const isRemoved = (id: string) => removed.has(id)
+  const conditionReferencesRemoved = (condition?: SurveyCondition) =>
+    conditionPredicates(condition).some(predicate => isRemoved(predicate.questionId))
+  function ruleReferencesRemoved(rule: FieldRule): boolean {
+    switch (rule.kind) {
+      case 'required': return conditionReferencesRemoved(rule.when)
+      case 'compare':
+      case 'total': return rule.target.kind === 'question' && isRemoved(rule.target.questionId)
+      case 'group':
+      case 'unique': return rule.questionIds?.some(isRemoved) ?? false
+      default: return false
+    }
+  }
+  const dependents = definition.questions.filter(question => {
+    if (isRemoved(question.id)) return false
+    if (conditionReferencesRemoved(question.visibleWhen)) return true
+    if (question.type === 'computed') return question.sourceIds.some(isRemoved)
+    if (question.type === 'select' && question.dependsOn && isRemoved(question.dependsOn.questionId)) return true
+    if (question.type === 'table' && question.columns.some(column => column.rules?.some(ruleReferencesRemoved))) return true
+    return question.rules?.some(ruleReferencesRemoved)
+  })
+  const structuralReference = (definition.submissionTitleQuestionId && isRemoved(definition.submissionTitleQuestionId))
+    || definition.pages.some(page => page.branches.some(branch => conditionReferencesRemoved(branch.when)))
+    || groups.some(group => conditionReferencesRemoved(group.visibleWhen))
   if (structuralReference) return { kind: 'referenced', questionIds: [questionId] }
   if (dependents.length) return { kind: 'referenced', questionIds: dependents.map(question => question.id) }
   if (groups.some(group => group.questionIds.includes(questionId) && group.questionIds.length === 1

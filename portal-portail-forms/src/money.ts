@@ -31,13 +31,6 @@ export function formatMoney(input: string, locale: Locale, currency = 'CAD'): st
 
 const invalidCurrencyPrefix = 'invalid-cad:'
 
-export function currencyInputError(locale: Locale, currency = 'CAD'): string {
-  const example = displayCurrencyInput('1234.56', locale, currency)
-  return locale === 'fr'
-    ? `Saisissez un montant comme ${example}.`
-    : `Enter an amount like ${example}.`
-}
-
 export function invalidCurrencyInput(value: string): boolean {
   return value.startsWith(invalidCurrencyPrefix)
 }

@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { financialAnswerCount } from './financial.js'
 import type { AdvancedQuestion, AdvancedSurvey, FieldRule, SurveyCondition } from './model.js'
 import type { SurveyAnswers, SurveyError } from './answers.js'
-import { baseQuestionId, instanceKey, matchesAdvancedCondition, parseChoices, parseList, parseTable, sourceKey } from './advanced.js'
+import { baseQuestionId, instanceKey, isDecimal, matchesAdvancedCondition, parseChoices, parseList, parseTable, sourceKey } from './advanced.js'
 import { readActivityAnswer, readBudgetAnswer } from './grants.js'
 import { compareDecimal, getAnswer, isCalendarDate } from './values.js'
 export interface RuleEvaluationOptions { today?: string }
@@ -11,9 +11,8 @@ type Fail = (message: string, path?: (string | number)[]) => void
 const scalarTypes = ['text', 'textarea', 'email', 'number', 'currency', 'date', 'select']
 const decimalType = (type: string) => type === 'number' || type === 'currency'
 const textTypes = ['text', 'textarea', 'email']
-const numeric = (value: string) => /^-?(?:\d+(?:\.\d+)?|\.\d+)$/.test(value) && Number.isFinite(Number(value))
 const compatible = (a: { type: string }, b: { type: string }) => a.type === b.type || textTypes.includes(a.type) && textTypes.includes(b.type)
-const validLiteral = (type: string, value: string) => decimalType(type) ? numeric(value) : type === 'date' ? isCalendarDate(value) : type === 'email' ? z.email().safeParse(value).success : Boolean(value.trim())
+const validLiteral = (type: string, value: string) => decimalType(type) ? isDecimal(value) : type === 'date' ? isCalendarDate(value) : type === 'email' ? z.email().safeParse(value).success : Boolean(value.trim())
 const rulesFor = (subject: AdvancedQuestion | Column): FieldRule[] => 'rules' in subject ? subject.rules ?? [] : []
 const distinct = (values: string[]) => new Set(values).size === values.length
 
@@ -96,7 +95,7 @@ export const validateFieldRules = (question: AdvancedQuestion, questionIndex: nu
         }
         case 'total': {
           if (subject.type !== 'table' || !('columns' in subject) || !distinct(rule.columnIds) || !rule.columnIds.every(id => subject.columns.some(column => column.id === id && column.type === 'number'))) bad('Totals need distinct numeric table columns')
-          if (rule.target.kind === 'value' ? !numeric(rule.target.value) : !checkSource(rule.target.questionId, 'number')) bad('Total target must be a decimal or earlier accessible number question')
+          if (rule.target.kind === 'value' ? !isDecimal(rule.target.value) : !checkSource(rule.target.questionId, 'number')) bad('Total target must be a decimal or earlier accessible number question')
           break
         }
       }
@@ -276,7 +275,7 @@ export const evaluateFieldRules = (definition: AdvancedSurvey, answers: SurveyAn
           const rows = parseTable(value, question.maxRows)
           if (!rows.length) break
           const cells = rows.flatMap(row => rule.columnIds.map(id => row.cells[id] ?? '')).filter(cell => cell.trim())
-          if (cells.some(cell => !numeric(cell))) break
+          if (cells.some(cell => !isDecimal(cell))) break
           let target: string | undefined
           if (rule.target.kind === 'value') target = rule.target.value
           else {

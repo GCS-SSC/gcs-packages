@@ -1,3 +1,4 @@
+import { countWords } from '../words.js'
 import { readStructuredAnswer, readUploadAnswer, structuredAnswerError, uploadDefaults, uploadFileAllowed } from './designer-fields.js'
 import { getAnswer, isCalendarDate } from './values.js'
 import { isConditionallyRequired, evaluateFieldRules, ruleMessage, type RuleEvaluationOptions } from './field-rules.js'
@@ -8,7 +9,7 @@ import type { FinancialIssue } from './financial.js'
 import type { RuleFailure } from './field-rules.js'
 import type { AdvancedSurvey, SurveyDefinition } from './model.js'
 import { resolveSurvey } from './flow.js'
-import { baseQuestionId, instanceKey, parseChoices, parseList, parseTable, sourceKey } from './advanced.js'
+import { baseQuestionId, instanceKey, isDecimal, parseChoices, parseList, parseTable, sourceKey } from './advanced.js'
 export { isFieldRequired, type RuleEvaluationOptions } from './field-rules.js'
 export type SurveyAnswers = Record<string, string>
 export type SurveyError = 'required' | 'email' | 'number' | 'date' | 'choice' | 'length' | 'unknown' | 'rule'
@@ -133,8 +134,7 @@ const validateAdvancedAnswers = (definition: AdvancedSurvey, answers: SurveyAnsw
       else for (const row of rows) for (const column of question.columns) {
         const cell = row.cells[column.id] ?? ''
         if (mode === 'submit' && column.required && !cell.trim()) errors[key] = 'required'
-        if (cell && column.type === 'number' &&
-          (!/^-?(?:\d+(?:\.\d+)?|\.\d+)$/.test(cell) || !Number.isFinite(Number(cell))))
+        if (cell && column.type === 'number' && !isDecimal(cell))
           errors[key] = 'number'
         if (cell && column.type === 'date' && !isCalendarDate(cell)) errors[key] = 'date'
       }
@@ -144,12 +144,11 @@ const validateAdvancedAnswers = (definition: AdvancedSurvey, answers: SurveyAnsw
       if (mode === 'submit' && question.required) errors[key] = 'required'
       continue
     }
-    if ((question.type === 'text' || question.type === 'textarea') && value.length > question.maxLength) errors[key] = 'length'
+    if ((question.type === 'text' || question.type === 'textarea') && (question.wordLimit === undefined ? value.length > question.maxLength : countWords(value) > question.wordLimit)) errors[key] = 'length'
     if (question.type === 'email' && !z.email().safeParse(value).success) errors[key] = 'email'
     if (question.type === 'attestation' && value !== 'yes') errors[key] = 'choice'
     if (question.type === 'currency' && !/^-?\d+(?:\.\d{1,2})?$/.test(value)) errors[key] = 'number'
-    if (question.type === 'number' &&
-      (!/^-?(?:\d+(?:\.\d+)?|\.\d+)$/.test(value) || !Number.isFinite(Number(value))))
+    if (question.type === 'number' && !isDecimal(value))
       errors[key] = 'number'
     if (question.type === 'date' && !isCalendarDate(value)) errors[key] = 'date'
     if (question.type === 'select') {

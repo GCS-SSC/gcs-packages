@@ -8,20 +8,9 @@
   ],
   "exports": {
     ".": "./src/index.ts",
-    "./components": "./src/components.ts",
-    "./register": "./src/register.ts",
-    "./money": "./src/money.ts",
-    "./entry-layout": "./src/entry-layout.ts",
-    "./error-presentation": "./src/error-presentation.ts",
-    "./useLocalErrorIndex": "./src/useLocalErrorIndex.ts",
-    "./designer-layout": "./src/designer-layout.ts",
-    "./forms-copy": "./src/forms-copy.ts"
+    "./money": "./src/money.ts"
   },
   "dependencies": {
     "zod": "4.6.7"
-  },
-  "peerDependencies": {
-    "vue": "^3.5.0",
-    "@gcds-core/components": "1.7.0"
   }
 }

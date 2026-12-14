@@ -1,8 +1,0 @@
-export { default as FormEditor } from './components/FormEditor.vue'
-export { default as FormPreview } from './components/FormPreview.vue'
-export { default as SurveyRenderer } from './components/SurveyRenderer.vue'
-export { default as SurveyCurrencyInput } from './components/SurveyCurrencyInput.vue'
-export { default as SurveyDateInput } from './components/SurveyDateInput.vue'
-export { default as DesignerSelect } from './components/DesignerSelect.vue'
-export { default as DesignerSettings } from './components/DesignerSettings.vue'
-export { default as SurveyColumnFilters } from './components/SurveyColumnFilters.vue'

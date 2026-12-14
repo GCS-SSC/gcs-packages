@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import {
-  canonicalCurrencyInput, currencyInputError, displayCurrencyInput, formatMoney, invalidCurrencyInput,
+  canonicalCurrencyInput, displayCurrencyInput, formatMoney, invalidCurrencyInput,
   moneyDraftFits, parseMoney, totalMoney
 } from '@gcs-ssc-portal-portail/forms/money'
 
@@ -28,6 +28,4 @@ test('rounds localized input at the cent and preserves invalid or legacy drafts'
   expect(displayCurrencyInput('2,50', 'fr')).toBe('2,50\u00a0$')
   expect(displayCurrencyInput('-2.50', 'en')).toBe('-$2.50')
   expect(displayCurrencyInput('2.50', 'en', 'USD')).toBe('USD 2.50')
-  expect(currencyInputError('en')).toContain('$1,234.56')
-  expect(currencyInputError('fr')).toContain('1\u00a0234,56')
 })

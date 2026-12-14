@@ -14,6 +14,8 @@ const calculation = z.object({
   ? value.sourceCategoryId === null && value.percentage === null && !value.allowOverride
   : value.percentage !== null && (value.mode === 'category') === (value.sourceCategoryId !== null), 'Invalid calculation settings')
 export const budgetConfigSchema = z.object({
+  sourceStreamIds: z.array(z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}$/)).min(1)
+    .refine(ids => new Set(ids).size === ids.length, 'Stream IDs must be unique').optional(),
   maxRows: z.number().int().min(1).max(100),
   categories: options, fiscalYears: options,
   currencies: z.array(z.enum(['CAD', 'USD', 'EUR', 'GBP', 'JPY', 'CHF', 'AUD', 'NZD'])).min(1).max(8).refine(values => new Set(values).size === values.length),
