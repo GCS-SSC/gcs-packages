@@ -31,14 +31,14 @@ export function createAccessSink(connectionString: string) {
   let dropped = 0
   let delay = 1000
 
-  async function flush() {
+  async function flushBatch(remaining: number) {
     if (dropped) {
       console.error('Audit access events dropped', { count: dropped })
       dropped = 0
     }
     const batch = pending.filter(item => (!item.response || item.response.closed)
-      && (!item.transaction || item.transaction.released)).slice(0, 100)
-    if (!batch.length) return
+      && (!item.transaction || item.transaction.released)).slice(0, Math.min(100, remaining))
+    if (!batch.length) return 0
     try {
       await pool.query(
         'INSERT INTO audit.access_event SELECT * FROM jsonb_populate_recordset(NULL::audit.access_event, $1) ON CONFLICT DO NOTHING',
@@ -52,19 +52,30 @@ export function createAccessSink(connectionString: string) {
         const item = pending[i]
         if (item && delivered.has(item)) pending.splice(i, 1)
       }
+      return batch.length
     } catch (error) {
       const code = error && typeof error === 'object' && 'code' in error && typeof error.code === 'string'
         && /^[A-Z0-9_]{1,24}$/.test(error.code) ? error.code : 'UNKNOWN'
       delay = Math.min(delay * 2, 60000)
       console.error('Audit access batch could not be stored', { count: batch.length, code })
+      return 0
     }
+  }
+
+  async function drain() {
+    let remaining = pending.length
+    do {
+      const delivered = await flushBatch(remaining)
+      if (!delivered) break
+      remaining -= delivered
+    } while (remaining > 0)
   }
 
   function schedule() {
     if (closed || timer || flushing) return
     timer = setTimeout(() => {
       timer = undefined
-      flushing = flush().finally(() => {
+      flushing = drain().finally(() => {
         flushing = undefined
         if (pending.length || dropped) schedule()
       })
@@ -82,7 +93,7 @@ export function createAccessSink(connectionString: string) {
       closed = true
       clearTimeout(timer)
       await flushing
-      await flush()
+      await drain()
       if (pending.length) console.error('Audit access events lost at shutdown', { count: pending.length })
       await pool.end()
     },
